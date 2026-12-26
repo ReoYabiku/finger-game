@@ -24,7 +24,18 @@
 <main class="game" aria-label="対戦">
   <div class="field" id="field">
     <div class="row row-op" id="row-1"></div>
-    <section class="coach" id="coach" aria-live="polite">
+    <section class="coach start" id="start" aria-label="対戦をはじめる">
+      <p class="coach-head">準備ができたらスタート</p>
+      <p class="coach-sub" id="start-sub"></p>
+      <fieldset class="seg" id="start-level">
+        <legend>相手の強さ</legend>
+        <label><input type="radio" name="start-level" value="weak" data-level><span>弱い</span></label>
+        <label><input type="radio" name="start-level" value="normal" data-level checked><span>普通</span></label>
+        <label><input type="radio" name="start-level" value="strong" data-level><span>強い</span></label>
+      </fieldset>
+      <div class="coach-actions"><button type="button" class="main" id="start-button">スタート</button></div>
+    </section>
+    <section class="coach" id="coach" hidden aria-live="polite">
       <p class="coach-head" id="coach-head"></p>
       <p class="coach-sub" id="coach-sub"></p>
       <div class="coach-actions" id="coach-actions"></div>
@@ -51,6 +62,12 @@
       <legend>相手の手</legend>
       <label><input type="radio" name="opponent" value="auto" checked><span>おまかせ</span></label>
       <label><input type="radio" name="opponent" value="manual"><span>自分で動かす</span></label>
+    </fieldset>
+    <fieldset class="seg" id="panel-level">
+      <legend>相手の強さ</legend>
+      <label><input type="radio" name="level" value="weak" data-level><span>弱い</span></label>
+      <label><input type="radio" name="level" value="normal" data-level checked><span>普通</span></label>
+      <label><input type="radio" name="level" value="strong" data-level><span>強い</span></label>
     </fieldset>
     <p class="note" id="opponent-note"></p>
   </section>

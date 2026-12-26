@@ -1,7 +1,7 @@
 import {
   DEFAULT_RULES, LIMITS, REARRANGE_KEYS, applyMove, canRearrange, initialLeft, keyOf, rateMoves, solve,
 } from './engine.js';
-import { buildPlan, verdict } from './plan.js';
+import { LEVELS, buildPlan, verdict } from './plan.js';
 import { handSvg, miniHand } from './hand.js';
 
 const $ = (id) => document.getElementById(id);
@@ -54,10 +54,12 @@ let plan;
 let progress = new Map(); // pattern key -> 1 (seen with help) | 2 (done alone)
 let seat = 'second';
 let opponent = 'auto';
+let level = 'normal'; // how strong the automatic opponent plays
 let guide = true;
 
 let history = []; // [{ state, by, result, dist, mistake }]
 let selected = null; // { side, index }
+let started = false; // false while the start card is up
 let busy = false;
 let hint = false; // one-off help while the guide is off
 let paused = false; // waiting for the player to take a mistake back
@@ -79,8 +81,9 @@ function outlook(s) {
   const { result, dist } = solution.lookup(toPos(s));
   return { result: s.turn === ME ? result : FLIP[result], dist };
 }
-const controls = (side) => !busy && !paused && !ended && state().turn === side && (side === ME || opponent === 'manual');
+const controls = (side) => started && !busy && !paused && !ended && state().turn === side && (side === ME || opponent === 'manual');
 const helping = () => guide || hint;
+const facingStrong = () => opponent === 'auto' && level === 'strong';
 const recommended = () => (state().turn === ME ? plan.answer(toPos(state())) : null);
 
 // ---------------------------------------------------------------- game flow
@@ -93,7 +96,7 @@ function setRules(next, { keepUrl = false } = {}) {
   if (!keepUrl) window.history.replaceState(null, '', `#r=${encodeRules(rules)}`);
   store.write({ rules: encodeRules(rules) });
   loadPlan();
-  newGame();
+  newGame(null, { standby: true });
   renderRules();
 }
 
@@ -109,8 +112,10 @@ function saveProgress() {
   store.write({ progress: all });
 }
 
-function newGame(from = null) {
+/** With standby the table is laid out, but nobody moves until the start button is pressed. */
+function newGame(from = null, { standby = false } = {}) {
   round++;
+  started = !standby;
   const left = initialLeft(rules);
   const first = from ?? { hands: [[1, 1], [1, 1]], left: [left, left], turn: seat === 'first' ? ME : OP };
   history = [{ state: first, by: null, ...outlook(first) }];
@@ -119,6 +124,13 @@ function newGame(from = null) {
   ended = null;
   fresh = 0;
   render();
+  opponentTurn();
+}
+
+function start() {
+  started = true;
+  render();
+  handEl(ME, 0).focus({ preventScroll: true }); // the start button is gone, keep the keyboard at the table
   opponentTurn();
 }
 
@@ -146,15 +158,15 @@ function undoIndex() {
 }
 
 async function opponentTurn() {
-  if (ended || paused || opponent !== 'auto' || state().turn !== OP) return;
+  if (!started || ended || paused || opponent !== 'auto' || state().turn !== OP) return;
   const token = round;
   busy = true;
   render();
   await wait(history.length === 1 ? 900 : 1300);
   if (token !== round) return;
   const goal = guide ? 1 : 2;
-  const done = new Set([...progress].filter(([, level]) => level >= goal).map(([k]) => k));
-  const { move } = plan.reply(toPos(state()), done);
+  const done = new Set([...progress].filter(([, reached]) => reached >= goal).map(([k]) => k));
+  const { move } = plan.reply(toPos(state()), done, { level });
   busy = false;
   await play(move);
 }
@@ -372,7 +384,7 @@ function coach() {
     let sub = history.length === 1 ? '先に動くのは相手です。' : '';
     if (helping() && history.length > 1) {
       if (now.result === 'win') sub = replies === 1 ? `相手の動きは1通りだけ。あと${ownMoves(now.dist)}手で勝てます。` : `相手の動きは${replies}通り。どれを選んでも、あと${ownMoves(now.dist)}手までに勝てます。`;
-      else if (now.result === 'draw') sub = 'まだ五分。相手の間違いを待ちます。';
+      else if (now.result === 'draw') sub = facingStrong() ? 'まだ五分。この相手は間違えません。' : 'まだ五分。相手の間違いを待ちます。';
     }
     return { head: '相手の番', sub };
   }
@@ -396,7 +408,7 @@ function coach() {
     const traps = [...replies.values()].filter((m) => m.result === 'lose').length;
     return { head, sub: traps ? `負けない手。相手の返し${replies.size}通りのうち${traps}通りは間違いです。` : '負けない手。ここでは相手も間違えようがありません。' };
   }
-  return { head, sub: `いまは負けの形。いちばん長くねばる手で、相手の間違いを待ちます。` };
+  return { head, sub: facingStrong() ? 'いまは負けの形。いちばん長くねばる手です。' : 'いまは負けの形。いちばん長くねばる手で、相手の間違いを待ちます。' };
 }
 
 // ---------------------------------------------------------------- rendering
@@ -450,6 +462,8 @@ function render() {
     el.setAttribute('aria-label', `${who(side)}の${index ? '右' : '左'}側の手、${n ? `${n}本` : '下げている'}${tag ? `、${tag}` : ''}`);
   }
   for (const side of [ME, OP]) renderRearrange(side, best);
+  $('start').hidden = started;
+  $('coach').hidden = !started;
   renderCoach();
   renderTimeline();
   renderPatterns();
@@ -541,7 +555,7 @@ function renderPatterns() {
   const { patterns, winner } = plan;
   const alone = patterns.filter((p) => progress.get(p.key) === 2).length;
   const seen = patterns.filter((p) => progress.has(p.key)).length;
-  const nowKey = !ended && state().turn === ME ? keyOf(toPos(state())) : null;
+  const nowKey = started && !ended && state().turn === ME ? keyOf(toPos(state())) : null;
   let note;
   if (winner && winner !== seat) note = `このルールで必ず勝てるのは${winner === 'first' ? '先手' : '後手'}です。席をかわると、おぼえる形が出てきます。`;
   else if (!patterns.length) note = '相手が間違えたら、その場でとどめをさせます。とくにおぼえる形はありません。';
@@ -637,10 +651,28 @@ function renderRules() {
 function renderSeat() {
   document.querySelectorAll('[name="seat"]').forEach((el) => { el.checked = el.value === seat; });
   document.querySelectorAll('[name="opponent"]').forEach((el) => { el.checked = el.value === opponent; });
-  $('opponent-note').textContent = opponent === 'manual'
-    ? '目の前の人と対戦しながら、相手の動きをそのまま入れると、返し方がわかります。'
-    : plan.winner === seat ? '相手は、まだおぼえていない形になるように動いてきます。'
-      : plan.winner ? 'こちらは負ける側の席です。相手は間違えずに攻めてきます。' : '相手はときどき、わざと間違えます。見のがさずに勝ちましょう。';
+  document.querySelectorAll('[data-level]').forEach((el) => { el.checked = el.value === level; });
+  $('panel-level').hidden = $('start-level').hidden = opponent === 'manual';
+  $('start-sub').textContent = seat === 'first' ? 'あなたは先手。先に動くのはあなたです。' : 'あなたは後手。先に動くのは相手です。';
+  $('opponent-note').textContent = opponentWords();
+}
+
+function opponentWords() {
+  if (opponent === 'manual') return '目の前の人と対戦しながら、相手の動きをそのまま入れると、返し方がわかります。';
+  if (level === 'weak') return '相手はでたらめに動きます。勝てる手も、よく見のがします。';
+  const chair = !plan.winner ? 'even' : plan.winner === seat ? 'winning' : 'losing';
+  if (level === 'strong') {
+    return {
+      winning: '相手は間違えません。いちばん長くねばり、こちらが間違えたら見のがしません。',
+      losing: 'こちらは負ける側の席です。相手は間違えずに攻めてきます。',
+      even: '相手は間違えません。引き分けにできれば上出来です。おぼえる形を集めるなら「普通」で。',
+    }[chair];
+  }
+  return {
+    winning: '相手は、まだおぼえていない形になるように動いてきます。こちらの間違いは、たまに見のがします。',
+    losing: 'こちらは負ける側の席です。相手がときどき攻めどころを見のがすので、そこをつかまえましょう。',
+    even: '相手はときどき、わざと間違えます。見のがさずに勝ちましょう。',
+  }[chair];
 }
 
 function setGuide(on) {
@@ -653,6 +685,7 @@ function setGuide(on) {
 buildField();
 $('undo').addEventListener('click', () => { const i = undoIndex(); if (i >= 0) rewind(i); });
 $('restart').addEventListener('click', () => newGame());
+$('start-button').addEventListener('click', start);
 $('guide').addEventListener('change', (event) => { setGuide(event.target.checked); render(); });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && selected && !drag) { selected = null; render(); } });
 $('rule-list').addEventListener('change', ({ target }) => {
@@ -662,7 +695,13 @@ $('rule-list').addEventListener('change', ({ target }) => {
 document.querySelectorAll('[name="seat"]').forEach((el) => el.addEventListener('change', () => {
   seat = el.value;
   loadPlan();
-  newGame();
+  newGame(null, { standby: true });
+  renderSeat();
+}));
+document.querySelectorAll('[data-level]').forEach((el) => el.addEventListener('change', () => {
+  level = el.value;
+  store.write({ level });
+  render();
   renderSeat();
 }));
 document.querySelectorAll('[name="opponent"]').forEach((el) => el.addEventListener('change', () => {
@@ -678,4 +717,5 @@ addEventListener('hashchange', () => { const r = rulesFromUrl(); if (r && encode
 
 const saved = store.read();
 guide = saved.guide ?? true;
+level = LEVELS.includes(saved.level) ? saved.level : 'normal';
 setRules(rulesFromUrl() ?? (saved.rules && decodeRules(saved.rules)) ?? DEFAULT_RULES, { keepUrl: true });

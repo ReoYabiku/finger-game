@@ -3,6 +3,15 @@
 
 import { applyMove, initialPosition, keyOf, rateMoves } from './engine.js';
 
+/**
+ * How strong the opponent plays:
+ *  - weak: any legal move, wins included only by luck
+ *  - normal: leads you to new patterns, and sometimes overlooks a win it has to work for
+ *  - strong: never gives anything away, and picks the replies that are easiest to get wrong
+ */
+export const LEVELS = ['weak', 'normal', 'strong'];
+const OVERLOOK = 0.3;
+
 /** Which seat to take: the winning one, or either when the game is a draw. */
 export function verdict(solution) {
   const { result, dist } = solution.lookup(initialPosition(solution.rules));
@@ -132,11 +141,23 @@ export function buildPlan(solution, seat) {
     return Infinity;
   };
 
-  /** Opponent: punishes real mistakes, otherwise heads for what you have not learned yet. */
-  const reply = (pos, done, random = Math.random) => {
+  /** How many of the learner's answers to this move would waste what they have. */
+  const pitfalls = (m) => {
+    const replies = distinct(m.next);
+    return replies.length ? replies.filter((r) => r.result !== replies[0].result).length / replies.length : 0;
+  };
+
+  /** The opponent's move. `done` holds the patterns that are already learned. */
+  const reply = (pos, done, { level = 'normal', random = Math.random } = {}) => {
     const moves = rateMoves(solution, pos);
     const pick = (list) => list[Math.floor(random() * list.length)];
-    if (moves[0].result === 'win') return moves[0];
+    if (level === 'weak') return pick(moves);
+    if (level === 'strong') {
+      const best = moves.filter((m) => m.result === moves[0].result && m.dist === moves[0].dist);
+      const most = Math.max(...best.map(pitfalls));
+      return pick(best.filter((m) => pitfalls(m) === most));
+    }
+    if (moves[0].result === 'win') return moves[0].dist > 0 && random() < OVERLOOK ? pick(moves) : moves[0];
     const scored = moves.map((m) => [roundsToNew(m.next, done), m]);
     const nearest = Math.min(...scored.map(([d]) => d));
     if (nearest < Infinity) return pick(scored.filter(([d]) => d === nearest))[1];

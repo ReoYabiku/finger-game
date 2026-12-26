@@ -20,6 +20,7 @@ body { background: var(--paper); color: var(--ink); font: 500 15px/1.7 var(--bod
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
+[hidden] { display: none !important; }
 ul, ol { list-style: none; padding: 0; }
 fieldset { border: 0; padding: 0; min-width: 0; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px var(--sun); }
@@ -151,6 +152,10 @@ h3 { font-size: 14px; font-weight: 800; margin: 20px 0 4px; }
 .coach-actions .main { background: var(--ink); color: var(--white); }
 .coach-actions button:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 
+.start .seg { width: min(340px, 100%); margin: 6px 0 0; }
+.start .seg legend { width: 84px; text-align: left; }
+.start .main { font: 400 18px/1.2 var(--display); padding: 8px 36px; min-height: 48px; }
+
 /* ---- bar under the table */
 .bar { display: flex; align-items: center; gap: 4px 12px; background: var(--ink); color: var(--white); padding: 6px 14px; }
 .bar > button { border: 0; background: none; min-height: 44px; padding: 0 4px; font-weight: 800; white-space: nowrap; }
@@ -179,7 +184,8 @@ h3 { font-size: 14px; font-weight: 800; margin: 20px 0 4px; }
 .seg legend { float: left; width: 92px; padding: 8px 0; font-weight: 800; font-size: 14px; }
 .seg label { flex: 1; cursor: pointer; }
 .seg label span { display: grid; place-content: center; text-align: center; height: 100%; min-height: 44px; padding: 4px 8px; border: 2.5px solid var(--ink); background: var(--white); font-weight: 800; line-height: 1.35; }
-.seg label:first-of-type span { border-radius: 12px 0 0 12px; border-right-width: 0; }
+.seg label:not(:last-of-type) span { border-right-width: 0; }
+.seg label:first-of-type span { border-radius: 12px 0 0 12px; }
 .seg label:last-of-type span { border-radius: 0 12px 12px 0; }
 .seg :checked + span { background: var(--ink); color: var(--white); }
 .seg :focus-visible + span { outline: 3px solid var(--sun); outline-offset: -6px; }
