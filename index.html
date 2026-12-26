@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>いちといち｜指をたすあの遊びの必勝法</title>
+<meta name="description" content="両手を1の指にして、相手の手に数をたしていくあの遊び。あなたの町のルールにあわせた必勝法を、実際に遊びながらおぼえられます。">
+<meta name="theme-color" content="#1b2230">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ee4b2b'/%3E%3Cg stroke='%231b2230' stroke-width='9' stroke-linecap='round'%3E%3Cpath d='M11 9v14M21 9v14'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M11 9v14M21 9v14'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="intro">
+  <p class="brand">いちといち</p>
+  <h1 id="verdict">&nbsp;</h1>
+  <p id="verdict-sub"></p>
+  <a class="to-rules" href="#rules">ルールを変える</a>
+</header>
+
+<main class="game" aria-label="対戦">
+  <div class="field" id="field">
+    <div class="row row-op" id="row-1"></div>
+    <section class="coach" id="coach" aria-live="polite">
+      <p class="coach-head" id="coach-head"></p>
+      <p class="coach-sub" id="coach-sub"></p>
+      <div class="coach-actions" id="coach-actions"></div>
+    </section>
+    <div class="row row-me" id="row-0"></div>
+  </div>
+  <div class="bar">
+    <button type="button" id="undo">戻す</button>
+    <button type="button" id="restart">最初から</button>
+    <ol class="timeline" id="timeline" aria-label="ここまでの手。押すとその場面に戻ります"></ol>
+    <label class="switch"><input type="checkbox" id="guide" role="switch"><span class="track" aria-hidden="true"></span>お手本</label>
+  </div>
+</main>
+
+<div class="panel">
+  <section aria-labelledby="seat-title">
+    <h2 id="seat-title">席につく</h2>
+    <fieldset class="seg">
+      <legend>あなたの番</legend>
+      <label><input type="radio" name="seat" value="first"><span>先手</span></label>
+      <label><input type="radio" name="seat" value="second"><span>後手</span></label>
+    </fieldset>
+    <fieldset class="seg">
+      <legend>相手の手</legend>
+      <label><input type="radio" name="opponent" value="auto" checked><span>おまかせ</span></label>
+      <label><input type="radio" name="opponent" value="manual"><span>自分で動かす</span></label>
+    </fieldset>
+    <p class="note" id="opponent-note"></p>
+  </section>
+
+  <section id="rules" aria-labelledby="rules-title">
+    <h2 id="rules-title">あなたの町のルール</h2>
+    <div id="rule-list"></div>
+    <a class="to-game" href="#field">このルールで遊ぶ</a>
+  </section>
+
+  <section aria-labelledby="patterns-title">
+    <h2 id="patterns-title">おぼえる形</h2>
+    <p class="note" id="patterns-note"></p>
+    <ul class="patterns" id="patterns"></ul>
+    <p class="note" id="patterns-legend"></p>
+  </section>
+</div>
+</body>
+</html>
